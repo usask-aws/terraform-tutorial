@@ -6,9 +6,18 @@ If you want to run Terraform within Ubuntu on Windows (WSL) then follow the inst
 
 1. Download and install the needed tools:
 
-Terraform (version 1.10 or later): https://developer.hashicorp.com/terraform/install
+Terraform (version 1.11 or later): https://developer.hashicorp.com/terraform/install
 
 AWS CLI: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html
+
+Git: https://git-scm.com/downloads (already installed on most Mac and Linux computers)
+
+Then get a copy of this tutorial and go to its `step0` folder:
+
+```bash
+git clone https://github.com/usask-aws/terraform-tutorial.git
+cd terraform-tutorial/step0
+```
 
 2. Configure SSO
 
@@ -23,6 +32,22 @@ Now configure the profile:
 ```
 aws configure sso --profile $AWS_PROFILE
 ```
+
+Answer the prompts like this:
+
+| Prompt | Answer |
+|---|---|
+| SSO session name | your profile name |
+| SSO start URL | `https://usask.awsapps.com/start/#` |
+| SSO region | `ca-central-1` |
+| SSO registration scopes | press Enter to keep `sso:account:access` |
+
+A browser window opens: sign in with your USask account and allow access. Back in the terminal, choose your research account and your role if you are asked to, then:
+
+| Prompt | Answer |
+|---|---|
+| Default client Region | `ca-central-1` |
+| CLI default output format | `json` |
 
 3. Log in to AWS CLI
 
@@ -60,6 +85,11 @@ aws s3api put-bucket-versioning --bucket "$BUCKETNAME" \
 
 6. Put the S3 bucket name in the provider file
 
+Copy the example file:
+```bash
+cp provider.tf.example provider.tf
+```
+
 Edit the file `provider.tf` and replace the value for backend s3 -> bucket with your bucket name, the value shown by `echo $BUCKETNAME` in step 4. For example, for account `123456789012`:
 
 ```
@@ -70,10 +100,10 @@ Sadly, Terraform does not allow variables in the backend block, so the name must
 
 7. Create an ed25519 key for your instance
 
-You will use this key in a later step, when you create the instance. When prompted for a file name use `~/.ssh/tftutorial`.  You should end up with two files `~/.ssh/tftutorial` and `~/.ssh/tftutorial.pub`.  You cannot use an RSA key because the latest versions of ssh on linux will no longer accept RSA keys by default.
+You will use this key in a later step, when you create the instance. The `-f` option saves it as `~/.ssh/tftutorial`.  You should end up with two files `~/.ssh/tftutorial` and `~/.ssh/tftutorial.pub`.  Ed25519 keys are short, fast and secure, and every current version of ssh and EC2 supports them.
 
 ```
-ssh-keygen -t ed25519 -C "your.email@example.com"
+ssh-keygen -t ed25519 -f ~/.ssh/tftutorial -C "your.email@example.com"
 ```
 
 8. Populate variables for your environment
@@ -83,7 +113,7 @@ Copy the example file:
 cp environment.auto.tfvars.example environment.auto.tfvars
 ```
 
-Edit the file `environment.auto.tfvars` and set `environment_name` to a short name for this environment, or keep the default. The variable itself is declared in `variables.tf`.
+Edit the file `environment.auto.tfvars` and set `environment_name` to a short name for this environment, or keep the default. Use 2 to 20 lowercase letters, digits and hyphens, starting with a letter: Terraform uses it in resource names, and from step 1 on it rejects anything else. The variable itself is declared in `variables.tf`.
 
 9. Initialize Terraform
 
