@@ -102,7 +102,7 @@ The plan should read `Plan: 0 to add, 0 to change, 31 to destroy.` Type `yes`. I
 
 2. Ask for the DNS records to be removed
 
-Submit a DNS request for the `servicehosting.ca` zone to the USask AWS team to remove the two records from step 4: the validation CNAME and the alias A record for your `domain_name`. A name left pointing at a deleted load balancer is a security risk.
+Submit a DNS request for the `servicehosting.ca` zone to the USask AWS team to remove the two records from step 4: the validation CNAME and the alias A record for your `domain_name`.
 
 3. Optional: delete the state bucket
 

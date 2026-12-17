@@ -12,7 +12,7 @@ By the end of the tutorial you have, in the existing VPC that the USask AWS land
 - an EC2 instance named `backend` in the private subnet, with a 5 GB EBS volume mounted at `/data`
 - an Application Load Balancer (ALB) in both public subnets, sending traffic to `web`
 - an AWS WAF web ACL on the ALB, with three AWS managed rule groups
-- a free AWS certificate for a name of your choice under `servicehosting.ca`, used for HTTPS
+- a free AWS certificate for a domain name under `servicehosting.ca`
 
 ## Steps
 
