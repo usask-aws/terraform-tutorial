@@ -14,10 +14,6 @@ By the end of the tutorial you have, in the existing VPC that the USask AWS land
 - an AWS WAF web ACL on the ALB, with three AWS managed rule groups
 - a free AWS certificate for a name of your choice under `servicehosting.ca`, used for HTTPS
 
-```
-Internet --HTTPS--> WAF + ALB (public subnets 1A and 1B) --HTTP--> web (public subnet 1A) --HTTP /backend/--> backend (private subnet 1A)
-```
-
 ## Steps
 
 Each step adds one piece. Each step has its own folder with the complete Terraform configuration up to that point. You copy a few of your own files forward from the previous step, and all the steps share one Terraform state, so each `terraform apply` adds to what the earlier steps built.
