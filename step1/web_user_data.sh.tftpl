@@ -1,0 +1,82 @@
+#!/bin/bash
+# First-boot setup for the web instance. Terraform renders this template, then
+# cloud-init runs it once, as root. Output: /var/log/cloud-init-output.log
+set -euo pipefail
+
+# AWS names the data volume's device after its volume ID.
+DATA_DEVICE="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${data_volume_serial}"
+MOUNT_POINT="/data"
+
+# --- Mount the data volume ---
+# Terraform attaches the volume just after the instance starts, so wait for it.
+echo "Waiting for data volume $DATA_DEVICE"
+for _ in $(seq 1 120); do
+  [ -e "$DATA_DEVICE" ] && break
+  sleep 5
+done
+if [ ! -e "$DATA_DEVICE" ]; then
+  echo "Data volume $DATA_DEVICE did not appear" >&2
+  exit 1
+fi
+DEV=$(readlink -f "$DATA_DEVICE")
+
+# Create a file system only if the volume is blank. A volume that already has
+# files on it (after the instance is replaced) is never wiped.
+if ! blkid "$DEV" >/dev/null 2>&1; then
+  mkfs.xfs "$DEV"
+fi
+
+# Mount it now and at every boot. nofail lets the instance boot without it.
+UUID=$(blkid -s UUID -o value "$DEV")
+mkdir -p "$MOUNT_POINT"
+if ! grep -q "UUID=$UUID" /etc/fstab; then
+  echo "UUID=$UUID $MOUNT_POINT xfs defaults,nofail 0 2" >> /etc/fstab
+fi
+systemctl daemon-reload
+mountpoint -q "$MOUNT_POINT" || mount "$MOUNT_POINT"
+
+# --- Web page, stored on the data volume ---
+# Written only if it isn't there yet, so your own edits are kept.
+mkdir -p "$MOUNT_POINT/www"
+if [ ! -f "$MOUNT_POINT/www/index.html" ]; then
+  cat > "$MOUNT_POINT/www/index.html" <<'HTML'
+<!DOCTYPE html>
+<html>
+<head><title>Terraform tutorial</title></head>
+<body>
+<h1>Hello from the web instance</h1>
+<p>This page is stored on the EBS data volume mounted at /data.</p>
+</body>
+</html>
+HTML
+fi
+
+# --- nginx web server ---
+dnf install -y nginx
+
+cat > /etc/nginx/nginx.conf <<'NGINX'
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log notice;
+pid /run/nginx.pid;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include       /etc/nginx/mime.types;
+    default_type  application/octet-stream;
+    access_log    /var/log/nginx/access.log;
+    server_tokens off;
+
+    server {
+        listen      80 default_server;
+        server_name _;
+        root        /data/www;
+    }
+}
+NGINX
+
+systemctl enable --now nginx
+echo "web user_data complete"
