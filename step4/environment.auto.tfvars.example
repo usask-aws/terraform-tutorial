@@ -1,0 +1,5 @@
+# A short name for this environment
+environment_name = "tftutorial"
+
+# Your site's name under servicehosting.ca (new in step 4)
+domain_name = "myproject-tftutorial.servicehosting.ca"
